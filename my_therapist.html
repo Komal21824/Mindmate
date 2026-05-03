@@ -1,0 +1,217 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.t-hero {
+  background: linear-gradient(135deg, rgba(99,102,241,.15), rgba(139,92,246,.1));
+  border: 1px solid rgba(99,102,241,.25);
+  border-radius: var(--r3);
+  padding: 28px 32px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.t-avatar-lg {
+  width: 64px; height: 64px;
+  background: var(--grad);
+  border-radius: 50%;
+  font-size: 26px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 20px rgba(99,102,241,.3);
+}
+.t-hero h2   { margin: 0 0 4px; font-size: 22px; }
+.t-hero p    { margin: 2px 0; font-size: 13px; }
+
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:20px; margin-bottom:20px; }
+@media (max-width:700px) { .info-grid { grid-template-columns:1fr; } }
+.info-card { background:var(--glass); border:1px solid var(--border); border-radius:var(--r2); padding:22px; }
+.info-card h3 { margin:0 0 16px; font-size:14px; border-bottom:1px solid var(--border); padding-bottom:10px; }
+.kv { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
+.kv:last-child { border-bottom:none; }
+.kv .k { color:var(--txt2); font-size:12px; }
+.kv .v { color:var(--txt); font-weight:600; }
+
+.ex-row { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--border); font-size:13px; }
+.ex-row:last-child { border-bottom:none; }
+.badge-pending   { background:rgba(245,158,11,.2); color:var(--amber); padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; }
+.badge-completed { background:rgba(16,185,129,.2); color:var(--green); padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; }
+.badge-skipped   { background:rgba(99,102,241,.15); color:var(--txt3); padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; }
+
+.submit-form { background:var(--bg2); border:1px solid var(--border); border-radius:var(--r); padding:14px; margin-top:10px; display:none; }
+.submit-form textarea, .submit-form input { margin-bottom:10px; font-size:13px; }
+
+.note-card { background:var(--glass); border:1px solid var(--border); border-left:3px solid var(--p); border-radius:var(--r); padding:14px 16px; margin-bottom:10px; font-size:13.5px; }
+.note-meta { font-size:11px; color:var(--txt3); margin-bottom:6px; display:flex; align-items:center; gap:8px; }
+.note-type { padding:2px 8px; background:rgba(99,102,241,.2); color:var(--p); border-radius:99px; font-size:10px; font-weight:700; }
+
+.plan-card { background:var(--glass); border:1px solid rgba(99,102,241,.2); border-radius:var(--r2); padding:22px; margin-bottom:20px; }
+
+.no-therapist {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  padding: 60px 30px;
+  text-align: center;
+}
+.no-therapist .big-icon { font-size: 64px; margin-bottom: 16px; }
+.no-therapist h2 { margin-bottom: 10px; }
+.connect-row { display:flex; gap:10px; justify-content:center; margin-top:20px; flex-wrap:wrap; }
+.connect-row input { max-width:220px; margin:0; }
+</style>
+
+<h1>🏥 My Therapist</h1>
+<p class="page-subtitle">View your connection, treatment plan, and session notes from your therapist.</p>
+
+{% if not therapist %}
+<!-- Not Connected -->
+<div class="no-therapist">
+  <div class="big-icon">🔗</div>
+  <h2>No Therapist Connected</h2>
+  <p>Enter the code your therapist shared with you to connect and access your personalized treatment plan.</p>
+  <div class="connect-row">
+    <input type="text" id="therapist-code" placeholder="Enter therapist code (e.g. 3)">
+    <button onclick="connectTherapist()">🔗 Connect</button>
+  </div>
+  <p id="connect-msg" style="margin-top:14px; font-size:13px;"></p>
+</div>
+
+{% else %}
+<!-- Connected -->
+<div class="t-hero">
+  <div class="t-avatar-lg">🏥</div>
+  <div>
+    <h2>Dr. {{ therapist_user.username }}</h2>
+    <p>{{ therapist.specialization or 'Therapist' }}</p>
+    <p>{{ therapist.clinic_name or '' }}</p>
+    {% if relationship and relationship.started_date %}
+    <p style="margin-top:8px; color:var(--txt3); font-size:12px;">
+      Connected since {{ relationship.started_date.strftime('%B %d, %Y') }}
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="info-grid">
+  <!-- Therapist Info -->
+  <div class="info-card">
+    <h3>👤 Therapist Details</h3>
+    <div class="kv"><span class="k">Name</span><span class="v">{{ therapist_user.username }}</span></div>
+    <div class="kv"><span class="k">Specialization</span><span class="v">{{ therapist.specialization or '—' }}</span></div>
+    <div class="kv"><span class="k">Clinic</span><span class="v">{{ therapist.clinic_name or '—' }}</span></div>
+    {% if therapist.bio %}
+    <p style="margin-top:12px; font-size:13px; color:var(--txt2);">{{ therapist.bio }}</p>
+    {% endif %}
+  </div>
+
+  <!-- Exercises -->
+  <div class="info-card">
+    <h3>🏋️ Assigned Exercises</h3>
+    {% if exercises %}
+      {% for ae in exercises %}
+      <div class="ex-row">
+        <div>
+          <div style="font-weight:600; font-size:13.5px;">
+            {{ ae.exercise.name if ae.exercise else 'Exercise #' + ae.exercise_id|string }}
+          </div>
+          {% if ae.due_date %}
+          <div style="font-size:11px; color:var(--txt3);">Due: {{ ae.due_date.strftime('%b %d') }}</div>
+          {% endif %}
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge-{{ ae.status }}">{{ ae.status }}</span>
+          {% if ae.status == 'pending' %}
+          <button class="btn-sm toggle-submit-btn" data-target="submit-{{ ae.id }}" style="padding:5px 10px; font-size:12px;">Submit</button>
+          {% endif %}
+        </div>
+      </div>
+      {% if ae.status == 'pending' %}
+      <div id="submit-{{ ae.id }}" class="submit-form">
+        <textarea id="notes-{{ ae.id }}" placeholder="How did it go? (optional)" rows="2"></textarea>
+        <input type="number" id="rating-{{ ae.id }}" placeholder="Rate effectiveness 1–5" min="1" max="5">
+        <button class="btn-sm btn-success submit-exercise-btn" data-id="{{ ae.id }}">✅ Mark Complete</button>
+      </div>
+      {% endif %}
+      {% endfor %}
+    {% else %}
+      <div style="text-align:center; padding:20px; color:var(--txt3); font-size:13px;">No exercises assigned yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Treatment Plan -->
+{% if plan %}
+<div class="plan-card">
+  <h3 style="margin:0 0 14px;">📋 Treatment Plan</h3>
+  <div style="display:flex; gap:20px; flex-wrap:wrap; font-size:13px; color:var(--txt2); margin-bottom:10px;">
+    <span>⏱ Duration: <strong style="color:var(--txt);">{{ plan.duration_weeks }} weeks</strong></span>
+    <span>📌 Status: <strong style="color:var(--green);">{{ plan.status }}</strong></span>
+  </div>
+  {% if plan.goals %}
+  <p style="font-size:13.5px; color:var(--txt); margin-bottom:6px;"><strong>Goals:</strong><br>{{ plan.goals }}</p>
+  {% endif %}
+  {% if plan.progress_notes %}
+  <p style="font-size:13.5px; color:var(--txt2); margin-top:8px;"><strong>Notes:</strong> {{ plan.progress_notes }}</p>
+  {% endif %}
+</div>
+{% endif %}
+
+<!-- Session Notes -->
+<h3 style="margin-bottom:14px;">📝 Therapist Session Notes</h3>
+{% if notes %}
+  {% for note in notes %}
+  <div class="note-card">
+    <div class="note-meta">
+      <span>{{ note.created_at.strftime('%b %d, %Y · %H:%M') if note.created_at else '' }}</span>
+      <span class="note-type">{{ note.session_type or 'session' }}</span>
+      {% if note.mood_observation %}<span>Mood: {{ note.mood_observation }}</span>{% endif %}
+    </div>
+    <div style="color:var(--txt2);">{{ note.content }}</div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="info-card" style="text-align:center; padding:30px;">
+    <p>No session notes from your therapist yet.</p>
+  </div>
+{% endif %}
+{% endif %} {# end if therapist #}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('.toggle-submit-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+      var el = document.getElementById(this.getAttribute('data-target'));
+      if (el) el.style.display = el.style.display === 'none' || !el.style.display ? 'block' : 'none';
+    });
+  });
+  document.querySelectorAll('.submit-exercise-btn').forEach(function(btn) {
+    btn.addEventListener('click', function() { submitExercise(this.getAttribute('data-id')); });
+  });
+});
+
+function connectTherapist() {
+  var code = document.getElementById('therapist-code').value.trim();
+  var msg = document.getElementById('connect-msg');
+  if (!code) { msg.textContent = 'Please enter a code.'; msg.style.color = '#f87171'; return; }
+  fetch('/therapist/link-patient', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({therapist_code: parseInt(code)})
+  }).then(r => r.json()).then(d => {
+    if (d.relationship_id) { msg.style.color='#34d399'; msg.textContent='Connected! Refreshing...'; setTimeout(()=>location.reload(),1400); }
+    else { msg.style.color='#f87171'; msg.textContent = d.error || 'Invalid code.'; }
+  });
+}
+
+function submitExercise(id) {
+  var notes = document.getElementById('notes-'+id).value;
+  var rating = document.getElementById('rating-'+id).value;
+  fetch('/therapist/submit-exercise/'+id, {
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({notes, effectiveness_rating: parseInt(rating)||null})
+  }).then(r=>r.json()).then(d=>{ if(d.assigned_id){alert('Exercise submitted!');location.reload();} else alert(d.error||'Error'); });
+}
+</script>
+{% endblock %}

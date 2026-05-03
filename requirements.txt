@@ -1,0 +1,12 @@
+flask
+flask-sqlalchemy
+flask-login
+textblob
+pytz
+python-dotenv
+google-genai
+gunicorn
+opencv-python-headless
+numpy
+deepface
+tf-keras

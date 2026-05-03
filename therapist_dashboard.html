@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.t-hero {
+  background: linear-gradient(135deg, rgba(16,185,129,.12), rgba(6,182,212,.08));
+  border: 1px solid rgba(16,185,129,.25);
+  border-radius: var(--r3);
+  padding: 28px 32px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.t-hero-icon { font-size: 44px; }
+.t-hero h1  { margin: 0 0 6px; font-size: 26px; }
+.t-hero p   { margin: 0 0 4px; }
+.code-chip  { display: inline-flex; align-items: center; gap: 10px; background: rgba(0,0,0,.3); border: 1px solid var(--border-a); border-radius: var(--r); padding: 10px 16px; margin-top: 12px; }
+.code-chip code { font-size: 22px; font-weight: 800; color: var(--green); font-family: monospace; letter-spacing: 2px; }
+
+.patient-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  transition: var(--tr);
+  animation: fadeUp .3s ease;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.patient-row:hover { background: var(--glass-h); border-color: rgba(99,102,241,.2); }
+.patient-avatar {
+  width: 44px; height: 44px;
+  background: var(--grad);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+  font-weight: 700;
+  color: white;
+  flex-shrink: 0;
+}
+.patient-info .name { font-size: 15px; font-weight: 700; color: var(--txt); }
+.patient-info .meta { font-size: 12px; color: var(--txt2); margin-top: 3px; }
+.patient-row-right { display: flex; align-items: center; gap: 12px; }
+
+.mood-chip { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; background: rgba(99,102,241,.15); color: var(--p); }
+.pending-chip { padding: 4px 12px; border-radius: 99px; font-size: 12px; font-weight: 600; background: rgba(245,158,11,.15); color: var(--amber); }
+</style>
+
+<div class="t-hero">
+  <span class="t-hero-icon">🏥</span>
+  <div style="flex:1;">
+    <h1>Therapist Dashboard</h1>
+    <p>Manage your patients and monitor their mental wellness journey.</p>
+    <div class="code-chip">
+      <span style="font-size:12px; color:var(--txt2);">Your code:</span>
+      <code>{{ therapist.id }}</code>
+      <button class="btn-sm btn-success" onclick="copyCode('{{ therapist.id }}')">📋 Copy</button>
+    </div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="grid" style="margin-bottom:28px;">
+  <div class="stat-card">
+    <div class="stat-number">{{ patients|length }}</div>
+    <div class="stat-label">Total Patients</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number">{{ total_active_treatments }}</div>
+    <div class="stat-label">Active Treatments</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number">{{ pending_assignments }}</div>
+    <div class="stat-label">Pending Exercises</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-number">{{ average_patient_mood }}</div>
+    <div class="stat-label">Common Patient Mood</div>
+  </div>
+</div>
+
+<!-- Patients -->
+<h3 style="margin-bottom:16px;">👥 Your Patients ({{ patients|length }})</h3>
+
+{% if patients %}
+  {% for p in patients %}
+  <div class="patient-row">
+    <div style="display:flex; align-items:center; gap:14px;">
+      <div class="patient-avatar">{{ p.username[0].upper() }}</div>
+      <div class="patient-info">
+        <div class="name">{{ p.username }}</div>
+        <div class="meta">
+          Since {{ p.started_date.strftime('%b %d, %Y') }} ·
+          {{ p.recent_mood_entries }} entries this week
+        </div>
+      </div>
+    </div>
+    <div class="patient-row-right">
+      {% if p.latest_mood != 'Unknown' %}
+        <span class="mood-chip">{{ p.latest_mood }}</span>
+      {% endif %}
+      {% if p.pending_exercises > 0 %}
+        <span class="pending-chip">{{ p.pending_exercises }} pending</span>
+      {% endif %}
+      <a href="/therapist/patient/{{ p.patient_id }}" style="text-decoration:none;">
+        <button class="btn-sm">View Patient →</button>
+      </a>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card" style="text-align:center; padding:50px;">
+    <div style="font-size:52px; margin-bottom:14px;">👥</div>
+    <h3>No patients connected yet</h3>
+    <p>Share your therapist code <strong>{{ therapist.id }}</strong> with patients so they can connect with you.</p>
+  </div>
+{% endif %}
+
+<footer class="footer">© 2026 MindMate Therapist Platform</footer>
+
+<script>
+function copyCode(code) {
+  navigator.clipboard.writeText(code).then(() => alert('Code ' + code + ' copied to clipboard!'));
+}
+</script>
+{% endblock %}

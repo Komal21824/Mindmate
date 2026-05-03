@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.mood-btn {
+  font-size: 28px;
+  padding: 20px 28px;
+  background: var(--glass);
+  border: 2px solid var(--border);
+  border-radius: var(--r2);
+  color: var(--txt);
+  cursor: pointer;
+  transition: var(--tr);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  box-shadow: none;
+  min-width: 110px;
+}
+.mood-btn span.label { font-size: 12px; font-weight: 600; color: var(--txt2); }
+.mood-btn:hover { border-color: var(--p); background: rgba(99,102,241,.12); transform: translateY(-4px); box-shadow: 0 8px 24px rgba(99,102,241,.2); filter: none; }
+.mood-btn.selected { border-color: var(--p); background: rgba(99,102,241,.18); box-shadow: 0 0 0 3px rgba(99,102,241,.25); }
+
+.mood-grid { display: flex; gap: 14px; flex-wrap: wrap; margin: 20px 0; }
+
+.chart-wrap {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 24px;
+  margin-top: 24px;
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 16px;
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  margin-bottom: 10px;
+  transition: var(--tr);
+  animation: fadeUp .3s ease;
+}
+.history-row:hover { background: var(--glass-h); }
+.mood-pill {
+  padding: 4px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .3px;
+}
+.pill-Happy    { background: rgba(16,185,129,.2); color: #34d399; }
+.pill-Sad      { background: rgba(59,130,246,.2); color: #60a5fa; }
+.pill-Angry    { background: rgba(239,68,68,.2);  color: #f87171; }
+.pill-Anxious  { background: rgba(245,158,11,.2); color: #fbbf24; }
+.pill-Stressed { background: rgba(239,68,68,.15); color: #fc8181; }
+.pill-Relaxed  { background: rgba(16,185,129,.15);color: #6ee7b7; }
+.pill-Neutral  { background: rgba(99,102,241,.2); color: #a5b4fc; }
+</style>
+
+<h1>😊 Mood Tracker</h1>
+<p class="page-subtitle">Log how you're feeling right now and track your emotional journey.</p>
+
+<!-- Log Mood Card -->
+<div class="card">
+  <h3 style="margin-bottom:6px;">How are you feeling today?</h3>
+  <p style="margin-bottom:0;">Select a mood below to log it instantly.</p>
+
+  <div class="mood-grid">
+    {% set moods = [('😄','Happy'),('😢','Sad'),('😠','Angry'),('😰','Anxious'),('😤','Stressed'),('😌','Relaxed'),('😐','Neutral')] %}
+    {% for emoji, label in moods %}
+    <button class="mood-btn" onclick="saveMood('{{ label }}', this)">
+      {{ emoji }}
+      <span class="label">{{ label }}</span>
+    </button>
+    {% endfor %}
+  </div>
+
+  <div id="mood-status" style="margin-top:12px; font-size:14px; color:var(--green); display:none;">
+    ✅ Mood logged successfully!
+  </div>
+</div>
+
+<!-- Chart -->
+<div class="chart-wrap">
+  <h3 style="margin-bottom:4px;">📊 Mood Distribution</h3>
+  <p>Visual breakdown of your logged moods.</p>
+  <div class="chart-container">
+    <canvas id="moodChart"></canvas>
+  </div>
+</div>
+
+<!-- History -->
+<div style="margin-top:28px;">
+  <h3 style="margin-bottom:16px;">📋 Mood History</h3>
+  {% if moods %}
+    {% for m in moods %}
+    <div class="history-row">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="mood-pill pill-{{ m.mood }}">{{ m.mood }}</span>
+      </div>
+      <span style="color:var(--txt3); font-size:12px;">
+        {{ m.created_at.strftime('%b %d, %Y · %H:%M') if m.created_at else '' }}
+      </span>
+      <form method="POST" action="/delete-mood/{{ m.id }}" style="margin:0;">
+        <button type="submit" class="btn-danger btn-sm">🗑</button>
+      </form>
+    </div>
+    {% endfor %}
+  {% else %}
+    <div class="card" style="text-align:center; padding:40px;">
+      <div style="font-size:48px; margin-bottom:12px;">😌</div>
+      <h3>No mood entries yet</h3>
+      <p>Start by logging your mood above!</p>
+    </div>
+  {% endif %}
+</div>
+
+<script>
+function saveMood(mood, btn) {
+  document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  fetch('/save_mood', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({mood: mood})
+  })
+  .then(r => r.json())
+  .then(() => {
+    const status = document.getElementById('mood-status');
+    status.style.display = 'block';
+    setTimeout(() => location.reload(), 1200);
+  });
+}
+
+// Chart
+fetch('/mood-data')
+  .then(r => r.json())
+  .then(data => {
+    const ctx = document.getElementById('moodChart').getContext('2d');
+    const labels = Object.keys(data);
+    const values = Object.values(data);
+    const colors = ['#10b981','#3b82f6','#ef4444','#f59e0b','#fc8181','#6ee7b7','#a5b4fc'];
+
+    new Chart(ctx, {
+      type: 'doughnut',
+      data: {
+        labels,
+        datasets: [{
+          data: values,
+          backgroundColor: colors.slice(0, labels.length),
+          borderColor: 'rgba(0,0,0,0)',
+          borderWidth: 4,
+          hoverOffset: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            labels: { color: '#94a3b8', font: {size:13, family:'Inter'}, padding: 20 }
+          }
+        },
+        cutout: '65%'
+      }
+    });
+  });
+</script>
+{% endblock %}

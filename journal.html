@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.write-box {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.write-box textarea {
+  min-height: 140px;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.tags-row {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+.tags-row input { flex: 1; min-width: 180px; margin: 0; }
+
+.journal-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--p);
+  border-radius: var(--r2);
+  padding: 20px;
+  margin-bottom: 14px;
+  transition: var(--tr);
+  animation: fadeUp .3s ease;
+}
+.journal-card:hover { background: var(--glass-h); border-color: rgba(99,102,241,.35); }
+.journal-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; gap: 10px; }
+.journal-date { font-size: 12px; color: var(--txt3); flex-shrink: 0; }
+.journal-body { color: var(--txt2); font-size: 14px; line-height: 1.65; margin-bottom: 12px; }
+.journal-footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.journal-actions { display: flex; gap: 8px; margin-left: auto; }
+
+/* Edit modal styles */
+.edit-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.75);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  align-items: center;
+  justify-content: center;
+}
+.edit-overlay.open { display: flex; }
+.edit-modal {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  padding: 30px;
+  width: 90%;
+  max-width: 560px;
+  animation: scaleIn .25s ease;
+}
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.modal-head h3 { margin: 0; }
+.modal-close { background: none; border: none; color: var(--txt2); font-size: 22px; cursor: pointer; padding: 0; box-shadow: none; line-height: 1; }
+.modal-close:hover { color: var(--red); transform: none; box-shadow: none; filter: none; }
+</style>
+
+<h1>📓 Journal</h1>
+<p class="page-subtitle">Write your thoughts and let AI analyze your emotional tone.</p>
+
+<!-- Write Card -->
+<div class="write-box">
+  <h3 style="margin-bottom:16px;">✍️ New Entry</h3>
+  <form method="POST" action="/journal">
+    <textarea name="entry" placeholder="How are you feeling today? Write freely..." required></textarea>
+    <div class="tags-row">
+      <input type="text" name="tags" placeholder="Add tags (comma-separated, e.g. work, anxiety)">
+      <button type="submit" style="white-space:nowrap;">💾 Save Entry</button>
+    </div>
+  </form>
+</div>
+
+<!-- Entries -->
+<h3 style="margin-bottom:16px;">📋 Past Entries ({{ entries|length }})</h3>
+
+{% if entries %}
+  {% for e in entries %}
+  <div class="journal-card">
+    <div class="journal-header">
+      <div>
+        <div style="font-weight:600; color:var(--txt); font-size:14px; margin-bottom:4px;">
+          Entry — {{ e.created_at.strftime('%B %d, %Y') if e.created_at else 'Unknown Date' }}
+        </div>
+        <div class="journal-date">{{ e.created_at.strftime('%H:%M') if e.created_at else '' }}</div>
+      </div>
+      <span class="sentiment-badge sentiment-{{ e.sentiment or 'neutral' }}">
+        {% if e.sentiment == 'positive' %}😊{% elif e.sentiment == 'negative' %}😔{% else %}😐{% endif %}
+        {{ (e.sentiment or 'neutral') | capitalize }}
+      </span>
+    </div>
+
+    <div class="journal-body">{{ e.content }}</div>
+
+    <div class="journal-footer">
+      {% if e.tags %}
+        <div class="tags">
+          {% for tag in e.tags.split(',') %}
+            {% if tag.strip() %}<span class="tag">{{ tag.strip() }}</span>{% endif %}
+          {% endfor %}
+        </div>
+      {% endif %}
+
+      <div class="journal-actions">
+        <button class="btn-cyan btn-sm" onclick='openEdit({{ e.id }}, {{ e.content|tojson }}, {{ (e.tags or "")|tojson }})'>✏️ Edit</button>
+        <form method="POST" action="/delete-journal/{{ e.id }}" style="margin:0;">
+          <button type="submit" class="btn-danger btn-sm" onclick="return confirm('Delete this entry?')">🗑 Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+{% else %}
+  <div class="card" style="text-align:center; padding:50px;">
+    <div style="font-size:52px; margin-bottom:14px;">📓</div>
+    <h3>No journal entries yet</h3>
+    <p>Start writing your first entry above!</p>
+  </div>
+{% endif %}
+
+<!-- Edit Modal -->
+<div class="edit-overlay" id="editOverlay">
+  <div class="edit-modal">
+    <div class="modal-head">
+      <h3>✏️ Edit Entry</h3>
+      <button class="modal-close" onclick="closeEdit()">✕</button>
+    </div>
+    <form id="editForm" method="POST" action="">
+      <div class="form-group">
+        <label>Content</label>
+        <textarea name="content" id="editContent" style="min-height:140px;" required></textarea>
+      </div>
+      <div class="form-group">
+        <label>Tags</label>
+        <input type="text" name="tags" id="editTags" placeholder="e.g. work, stress">
+      </div>
+      <button type="submit" style="width:100%;">💾 Save Changes</button>
+    </form>
+  </div>
+</div>
+
+<script>
+function openEdit(id, content, tags) {
+  document.getElementById('editContent').value = content;
+  document.getElementById('editTags').value = tags;
+  document.getElementById('editForm').action = '/edit-journal/' + id;
+  document.getElementById('editOverlay').classList.add('open');
+}
+function closeEdit() {
+  document.getElementById('editOverlay').classList.remove('open');
+}
+window.addEventListener('click', function(e) {
+  if (e.target === document.getElementById('editOverlay')) closeEdit();
+});
+</script>
+{% endblock %}

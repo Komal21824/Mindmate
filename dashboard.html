@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.welcome-hero {
+  background: linear-gradient(135deg, rgba(99,102,241,.15) 0%, rgba(139,92,246,.1) 100%);
+  border: 1px solid rgba(99,102,241,.25);
+  border-radius: 20px;
+  padding: 32px 36px;
+  margin-bottom: 28px;
+  position: relative;
+  overflow: hidden;
+}
+.welcome-hero::before {
+  content: '';
+  position: absolute;
+  width: 300px; height: 300px;
+  background: radial-gradient(circle, rgba(99,102,241,.2) 0%, transparent 70%);
+  top: -100px; right: -60px;
+  pointer-events: none;
+}
+.welcome-hero h1 { margin: 0 0 6px; font-size: 28px; }
+.welcome-hero p  { margin: 0 0 20px; font-size: 15px; }
+.hero-actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.feature-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 24px;
+  transition: var(--tr);
+  cursor: pointer;
+  text-decoration: none;
+  display: block;
+  animation: fadeUp .35s ease;
+}
+.feature-card:hover {
+  border-color: var(--border-a);
+  background: var(--glass-h);
+  transform: translateY(-4px);
+  box-shadow: 0 8px 32px rgba(99,102,241,.15);
+}
+.feature-icon {
+  font-size: 32px;
+  margin-bottom: 14px;
+  display: block;
+}
+.feature-card h3 { color: var(--txt); margin-bottom: 6px; }
+.feature-card p  { font-size: 13px; margin: 0; }
+.feature-card .card-arrow {
+  margin-top: 16px;
+  font-size: 12px;
+  color: var(--p);
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.therapist-banner {
+  background: linear-gradient(135deg, rgba(16,185,129,.1), rgba(6,182,212,.1));
+  border: 1px solid rgba(16,185,129,.25);
+  border-radius: var(--r2);
+  padding: 20px 24px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.therapist-banner .t-icon { font-size: 28px; }
+.therapist-banner h3 { margin: 0 0 4px; color: var(--green); }
+.therapist-banner p  { margin: 0; font-size: 13px; }
+</style>
+
+<!-- Welcome Hero -->
+<div class="welcome-hero">
+  <h1>Welcome back, {{ current_user.username }} 👋</h1>
+  <p>Track your mood, write journals, and improve your mental wellness every day.</p>
+  <div class="hero-actions">
+    <a href="/export-data" style="text-decoration:none;">
+      <button class="btn-secondary">📥 Export My Data</button>
+    </a>
+    <a href="/recommendations-page" style="text-decoration:none;">
+      <button>✨ My Recommendations</button>
+    </a>
+  </div>
+</div>
+
+<!-- Daily Affirmation -->
+<div class="card" style="border-left: 4px solid var(--p2); background: linear-gradient(to right, rgba(139,92,246,0.05), transparent);">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+        <div>
+            <span class="badge badge-primary" style="margin-bottom: 12px;">Daily Affirmation</span>
+            <h2 id="affirmationText" style="font-style: italic; line-height: 1.4; margin-bottom: 8px;">"Loading your daily dose of positivity..."</h2>
+            <p id="affirmationAuthor" style="margin: 0; font-size: 13px; color: var(--txt2);">— MindMate</p>
+        </div>
+        <button id="saveAffirmationBtn" class="btn-secondary btn-sm" onclick="saveCurrentAffirmation()" style="border-radius: 50%; width: 40px; height: 40px; padding: 0; justify-content: center;">❤️</button>
+    </div>
+</div>
+
+<!-- Therapist banner -->
+{% if therapist_connected %}
+<div class="therapist-banner">
+  <span class="t-icon">🏥</span>
+  <div>
+    <h3>Connected with {{ therapist_name }}</h3>
+    <p>Specialization: {{ therapist_specialization }} · <a href="/therapist/my-therapist" style="color:var(--cyan);">View Details →</a></p>
+  </div>
+</div>
+{% endif %}
+
+<!-- Feature Grid -->
+<div class="page-subtitle">Quick Access</div>
+<div class="grid">
+
+  <a class="feature-card" href="/mood">
+    <span class="feature-icon">😊</span>
+    <h3>Mood Tracker</h3>
+    <p>Log your daily mood and visualize patterns over time.</p>
+    <div class="card-arrow">Open Tracker →</div>
+  </a>
+
+  <a class="feature-card" href="/journal">
+    <span class="feature-icon">📓</span>
+    <h3>Journal</h3>
+    <p>Write your thoughts and get AI sentiment analysis.</p>
+    <div class="card-arrow">Write Today →</div>
+  </a>
+
+  <a class="feature-card" href="/face">
+    <span class="feature-icon">🎭</span>
+    <h3>Face Emotion</h3>
+    <p>Real-time facial emotion detection using your camera.</p>
+    <div class="card-arrow">Start Camera →</div>
+  </a>
+
+  <a class="feature-card" href="/chat-ui">
+    <span class="feature-icon">💬</span>
+    <h3>AI Chat</h3>
+    <p>Talk to our compassionate AI and get emotional support.</p>
+    <div class="card-arrow">Start Chat →</div>
+  </a>
+
+  <a class="feature-card" href="/recommendations-page">
+    <span class="feature-icon">✨</span>
+    <h3>Wellness Insights</h3>
+    <p>AI-generated recommendations based on your mood patterns.</p>
+    <div class="card-arrow">View Insights →</div>
+  </a>
+
+  <a class="feature-card" href="/therapist/my-therapist">
+    <span class="feature-icon">🏥</span>
+    <h3>My Therapist</h3>
+    <p>Connect with your therapist and view your treatment plan.</p>
+    <div class="card-arrow">{{ 'View Plan' if therapist_connected else 'Connect Now' }} →</div>
+  </a>
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    fetch('/api/affirmations/random')
+        .then(r => r.json())
+        .then(data => {
+            document.getElementById('affirmationText').textContent = `"${data.text}"`;
+            document.getElementById('affirmationAuthor').textContent = `— ${data.author}`;
+        });
+});
+
+function saveCurrentAffirmation() {
+    const text = document.getElementById('affirmationText').textContent.replace(/"/g, '');
+    const author = document.getElementById('affirmationAuthor').textContent.replace('— ', '');
+    const btn = document.getElementById('saveAffirmationBtn');
+
+    fetch('/api/affirmations/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text, author })
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.status === 'success' || data.status === 'already_saved') {
+            btn.textContent = '💖';
+            btn.classList.add('btn-success');
+            btn.classList.remove('btn-secondary');
+        }
+    });
+}
+</script>
+
+<footer class="footer">© 2026 MindMate · Built with ❤️ by Komal Shelke and Team</footer>
+{% endblock %}

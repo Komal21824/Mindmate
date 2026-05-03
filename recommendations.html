@@ -1,0 +1,222 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.rec-header {
+  background: linear-gradient(135deg, rgba(99,102,241,.15), rgba(139,92,246,.1));
+  border: 1px solid rgba(99,102,241,.25);
+  border-radius: var(--r3);
+  padding: 28px 32px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.rec-header h1 { margin: 0 0 6px; }
+.rec-header p  { margin: 0; }
+
+.section-title { font-size: 17px; font-weight: 700; color: var(--txt); margin: 28px 0 14px; display: flex; align-items: center; gap: 10px; }
+
+.rec-card {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--p);
+  border-radius: var(--r2);
+  padding: 17px 20px;
+  margin-bottom: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  transition: var(--tr);
+  animation: fadeUp .3s ease;
+}
+.rec-card:hover { background: var(--glass-h); transform: translateX(3px); }
+.rec-card.source-therapist { border-left-color: var(--red); }
+.rec-card.source-collaborative { border-left-color: var(--cyan); }
+.rec-card.type-exercise { border-left-color: var(--amber); }
+
+.rec-info h4 { font-size: 14px; font-weight: 700; color: var(--txt); margin: 0 0 5px; }
+.rec-info p  { font-size: 12.5px; color: var(--txt2); margin: 0 0 6px; }
+.rec-reason  { font-size: 11px; background: rgba(99,102,241,.12); color: var(--p); padding: 3px 10px; border-radius: 99px; display: inline-block; }
+
+.rec-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex-shrink: 0; }
+.feedback-btns { display: flex; gap: 6px; }
+
+.report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.report-stat {
+  background: var(--glass);
+  border: 1px solid var(--border);
+  border-radius: var(--r2);
+  padding: 20px;
+  text-align: center;
+  transition: var(--tr);
+}
+.report-stat:hover { border-color: var(--border-a); transform: translateY(-2px); }
+.report-stat .val { font-size: 30px; font-weight: 800; background: var(--grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; margin-bottom: 4px; }
+.report-stat .lbl { font-size: 12px; color: var(--txt2); font-weight: 500; }
+
+.pattern-bar { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px solid var(--border); font-size: 13.5px; }
+.pattern-bar:last-child { border-bottom: none; }
+.pattern-bar .day { color: var(--txt); font-weight: 600; }
+.pattern-bar .count { color: var(--txt2); }
+
+.connect-banner {
+  background: linear-gradient(135deg, rgba(16,185,129,.12), rgba(6,182,212,.08));
+  border: 1px solid rgba(16,185,129,.25);
+  border-radius: var(--r2);
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.connect-banner .icon { font-size: 28px; }
+.connect-banner h3 { margin: 0 0 4px; color: var(--green); }
+.connect-banner p  { margin: 0; font-size: 13px; }
+
+.empty-rec {
+  text-align: center;
+  padding: 40px;
+  color: var(--txt2);
+}
+.empty-rec .icon { font-size: 48px; margin-bottom: 12px; }
+</style>
+
+<h1>✨ Recommendations</h1>
+<p class="page-subtitle">Personalized wellness suggestions powered by AI, based on your mood and journal patterns.</p>
+
+<div class="rec-header">
+  <div>
+    <h3 style="margin:0 0 6px;">Your Wellness Journey</h3>
+    <p>Smart suggestions adapt to your emotional patterns in real time.</p>
+  </div>
+  <button onclick="generateRecs()">🔄 Refresh Recommendations</button>
+</div>
+
+<!-- Recommendations -->
+<div class="section-title">💡 Active Recommendations</div>
+<div id="recList"><div class="empty-rec"><div class="icon">⏳</div><p>Loading recommendations...</p></div></div>
+
+<!-- Weekly Report -->
+<div class="section-title">📊 Weekly Wellness Report</div>
+<div id="reportGrid" class="report-grid"></div>
+
+<!-- Mood Patterns -->
+<div class="section-title">📈 Mood Patterns</div>
+<div class="card" id="patternsCard" style="display:none;">
+  <div id="patternsList"></div>
+</div>
+
+<!-- Therapist Info -->
+<div id="therapistBanner" style="display:none; margin-top:16px;"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  loadRecs();
+  loadReport();
+  loadPatterns();
+  loadTherapist();
+});
+
+function loadRecs() {
+  fetch('/recommendations?limit=10')
+    .then(r => r.json())
+    .then(data => {
+      const el = document.getElementById('recList');
+      if (!data.length) {
+        el.innerHTML = '<div class="empty-rec"><div class="icon">✨</div><p>No recommendations yet. Log your mood or journals to get started!</p></div>';
+        return;
+      }
+      el.innerHTML = data.map(r => {
+        const priorityClass = r.priority >= 8 ? 'priority-high' : r.priority >= 5 ? 'priority-medium' : 'priority-low';
+        return `<div class="rec-card source-${r.source} type-${r.type}">
+          <div class="rec-info">
+            <h4>${r.title}</h4>
+            <p>${r.description}</p>
+            <span class="rec-reason">${r.reason}</span>
+          </div>
+          <div class="rec-actions">
+            <span class="badge ${priorityClass}">P${r.priority}</span>
+            <div class="feedback-btns">
+              <button class="btn-success btn-sm" onclick="feedback(${r.id},'helpful',5)">👍</button>
+              <button class="btn-danger btn-sm"  onclick="feedback(${r.id},'dismissed',1)">✕</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('');
+    });
+}
+
+function loadReport() {
+  fetch('/wellness/weekly-report')
+    .then(r => r.json())
+    .then(d => {
+      if (d.error) return;
+      const trend = d.average_sentiment > 0 ? '📈 Improving' : d.average_sentiment < 0 ? '📉 Declining' : '➡️ Stable';
+      document.getElementById('reportGrid').innerHTML = `
+        <div class="report-stat"><div class="val">${d.total_mood_entries}</div><div class="lbl">Mood Entries</div></div>
+        <div class="report-stat"><div class="val">${d.total_journal_entries}</div><div class="lbl">Journal Entries</div></div>
+        <div class="report-stat"><div class="val">${d.most_common_mood || '—'}</div><div class="lbl">Most Common Mood</div></div>
+        <div class="report-stat"><div class="val">${trend}</div><div class="lbl">Sentiment Trend</div></div>`;
+    })
+    .catch(() => {
+      document.getElementById('reportGrid').innerHTML = '<div class="empty-rec"><div class="icon">📊</div><p>Log mood entries to generate your weekly report.</p></div>';
+    });
+}
+
+function loadPatterns() {
+  fetch('/wellness/mood-patterns')
+    .then(r => r.json())
+    .then(d => {
+      let html = '';
+      if (d.mood_distribution && d.mood_distribution.mood_distribution) {
+        Object.entries(d.mood_distribution.mood_distribution).forEach(([m, c]) => {
+          html += `<div class="pattern-bar"><span class="day">${m}</span><span class="count">${c} times</span></div>`;
+        });
+      }
+      if (html) {
+        document.getElementById('patternsList').innerHTML = html;
+        document.getElementById('patternsCard').style.display = 'block';
+      }
+    });
+}
+
+function loadTherapist() {
+  fetch('/wellness/therapist-info')
+    .then(r => r.json())
+    .then(d => {
+      if (d.assigned) {
+        document.getElementById('therapistBanner').style.display = 'block';
+        document.getElementById('therapistBanner').innerHTML = `
+          <div class="connect-banner">
+            <span class="icon">🏥</span>
+            <div>
+              <h3>Connected with ${d.therapist_name}</h3>
+              <p>${d.specialization} · ${d.clinic} · <a href="/therapist/my-therapist" style="color:var(--cyan);">View Details →</a></p>
+            </div>
+          </div>`;
+      }
+    });
+}
+
+function feedback(id, action, rating) {
+  fetch('/recommendations/' + id + '/feedback', {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({action, rating})
+  }).then(() => loadRecs());
+}
+
+function generateRecs() {
+  fetch('/recommendations/generate', {method:'POST'})
+    .then(r => r.json())
+    .then(() => { loadRecs(); loadReport(); });
+}
+</script>
+{% endblock %}

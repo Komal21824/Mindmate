@@ -1,0 +1,254 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.back-link { display:inline-flex; align-items:center; gap:8px; color:var(--txt2); text-decoration:none; font-size:13px; margin-bottom:20px; transition:var(--tr); }
+.back-link:hover { color:var(--txt); }
+
+.p-hero {
+  background: linear-gradient(135deg, rgba(99,102,241,.15), rgba(139,92,246,.08));
+  border: 1px solid rgba(99,102,241,.25);
+  border-radius: var(--r3);
+  padding: 28px 32px;
+  margin-bottom: 28px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.p-avatar-lg {
+  width: 64px; height: 64px;
+  background: var(--grad);
+  border-radius: 50%;
+  font-size: 26px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  color: white;
+  font-weight: 700;
+  box-shadow: 0 6px 20px rgba(99,102,241,.3);
+}
+.p-hero h1 { margin: 0 0 6px; font-size: 24px; }
+.p-hero p  { margin: 0; font-size: 14px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 20px; }
+@media (max-width: 760px) { .two-col { grid-template-columns: 1fr; } }
+
+.info-card { background: var(--glass); border: 1px solid var(--border); border-radius: var(--r2); padding: 22px; }
+.info-card h3 { margin: 0 0 16px; font-size: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 8px; }
+.kv { display:flex; justify-content:space-between; padding:9px 0; border-bottom:1px solid var(--border); font-size:13.5px; }
+.kv:last-child { border-bottom: none; }
+.kv .k { color: var(--txt2); font-size:12px; }
+.kv .v { color: var(--txt); font-weight: 600; text-align: right; }
+
+.mood-pill { padding: 3px 12px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.pill-Happy    { background:rgba(16,185,129,.2); color:#34d399; }
+.pill-Sad      { background:rgba(59,130,246,.2); color:#60a5fa; }
+.pill-Angry    { background:rgba(239,68,68,.2); color:#f87171; }
+.pill-Anxious  { background:rgba(245,158,11,.2); color:#fbbf24; }
+.pill-Stressed { background:rgba(239,68,68,.15); color:#fc8181; }
+.pill-Relaxed  { background:rgba(16,185,129,.15);color:#6ee7b7; }
+.pill-Neutral  { background:rgba(99,102,241,.2); color:#a5b4fc; }
+
+.j-entry { background:var(--glass); border:1px solid var(--border); border-left:3px solid var(--p); border-radius:var(--r); padding:14px 16px; margin-bottom:10px; font-size:13.5px; transition:var(--tr); }
+.j-entry:hover { background:var(--glass-h); }
+.j-meta { font-size:11px; color:var(--txt3); margin-top:6px; }
+
+.sentiment-pos { color: #34d399; }
+.sentiment-neg { color: #f87171; }
+.sentiment-neu { color: #a5b4fc; }
+
+.exercise-row { display:flex; justify-content:space-between; align-items:center; padding:11px 0; border-bottom:1px solid var(--border); font-size:13px; }
+.exercise-row:last-child { border-bottom:none; }
+.badge-pending   { background:rgba(245,158,11,.2); color:var(--amber); padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; }
+.badge-completed { background:rgba(16,185,129,.2); color:var(--green); padding:3px 10px; border-radius:99px; font-size:11px; font-weight:700; }
+
+.section-head { font-size:15px; font-weight:700; color:var(--txt); margin:24px 0 14px; border-bottom:1px solid var(--border); padding-bottom:10px; }
+.empty-state { text-align:center; color:var(--txt3); font-size:13px; padding:24px; }
+
+.note-card { background:var(--glass); border:1px solid var(--border); border-left:3px solid var(--p2); border-radius:var(--r); padding:14px 16px; margin-bottom:10px; font-size:13.5px; }
+.note-meta { font-size:11px; color:var(--txt3); margin-bottom:8px; display:flex; align-items:center; gap:10px; }
+.note-type { padding:2px 8px; background:rgba(139,92,246,.2); color:var(--p2); border-radius:99px; font-size:10px; font-weight:700; }
+
+.action-card { background:var(--glass); border:1px solid var(--border); border-radius:var(--r2); padding:22px; }
+.action-card h3 { margin:0 0 16px; font-size:14px; padding-bottom:12px; border-bottom:1px solid var(--border); }
+</style>
+
+<a href="/therapist/dashboard" class="back-link">← Back to Dashboard</a>
+
+<!-- Patient Hero -->
+<div class="p-hero">
+  <div class="p-avatar-lg">{{ patient.username[0].upper() }}</div>
+  <div>
+    <h1>{{ patient.username }}</h1>
+    <p>Patient since {{ relationship.started_date.strftime('%B %d, %Y') if relationship and relationship.started_date else 'Unknown' }}
+       &nbsp;·&nbsp; {{ mood_count }} moods &nbsp;·&nbsp; {{ journal_count }} journals</p>
+  </div>
+</div>
+
+<!-- Overview Row -->
+<div class="two-col">
+  <!-- Mood Summary -->
+  <div class="info-card">
+    <h3>😊 Mood Summary</h3>
+    {% if moods %}
+      {% for m in moods[:5] %}
+      <div class="kv">
+        <span class="k">{{ m.created_at.strftime('%b %d') if m.created_at else '—' }}</span>
+        <span class="mood-pill pill-{{ m.mood }}">{{ m.mood }}</span>
+      </div>
+      {% endfor %}
+      {% if moods|length > 5 %}
+        <div style="text-align:center; padding:8px 0; font-size:12px; color:var(--txt3);">+{{ moods|length - 5 }} more entries</div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state">No mood entries yet.</div>
+    {% endif %}
+  </div>
+
+  <!-- Journal Summary -->
+  <div class="info-card">
+    <h3>📓 Recent Journals</h3>
+    {% if journals %}
+      {% for j in journals[:4] %}
+      <div class="j-entry">
+        <div>{{ j.content[:90] }}{% if j.content|length > 90 %}...{% endif %}</div>
+        <div class="j-meta">
+          {{ j.created_at.strftime('%b %d') if j.created_at else '—' }}
+          {% if j.sentiment %}
+          &nbsp;·&nbsp;
+          <span class="sentiment-{{ j.sentiment[:3] }}">{{ j.sentiment | capitalize }}</span>
+          {% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="empty-state">No journal entries yet.</div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Treatment Plan + Session Notes -->
+<div class="two-col">
+  <!-- Treatment Plan -->
+  <div class="action-card">
+    <h3>📋 Treatment Plan</h3>
+    <details open>
+      <summary style="cursor:pointer; font-size:13px; color:var(--txt2); margin-bottom:16px;">Set / Update Goals</summary>
+      <div class="form-group">
+        <label>Goals (one per line)</label>
+        <textarea id="tp-goals" rows="3" placeholder="e.g. Reduce anxiety triggers&#10;Build coping strategies">{% if plan %}{{ plan.goals }}{% endif %}</textarea>
+      </div>
+      <div class="form-group">
+        <label>Duration (weeks)</label>
+        <input type="number" id="tp-weeks" value="{{ plan.duration_weeks if plan else 12 }}" min="1" max="52">
+      </div>
+      <div class="form-group">
+        <label>Progress Notes</label>
+        <textarea id="tp-notes" rows="2" placeholder="Optional progress notes...">{{ plan.progress_notes if plan else '' }}</textarea>
+      </div>
+      <button id="save-plan-btn" data-patient-id="{{ patient.id }}" class="btn-success btn-sm">💾 Save Plan</button>
+    </details>
+  </div>
+
+  <!-- Assign Exercise -->
+  <div class="action-card">
+    <h3>🏋️ Assign Exercise</h3>
+    <div class="form-group">
+      <label>Select Exercise</label>
+      <select id="ex-select">
+        {% for ex in exercises %}
+        <option value="{{ ex.id }}">{{ ex.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label>Due Date</label>
+      <input type="date" id="ex-due">
+    </div>
+    <button onclick="assignExercise({{ patient.id }})" class="btn-sm btn-cyan">➕ Assign Exercise</button>
+
+    {% if assigned_exercises %}
+    <div style="margin-top:16px;">
+      {% for ae in assigned_exercises %}
+      <div class="exercise-row">
+        <span>{{ ae.exercise.name if ae.exercise else 'Exercise #' + ae.exercise_id|string }}</span>
+        <span class="badge-{{ ae.status }}">{{ ae.status }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Notes -->
+<div class="section-head">📝 Add Session Note</div>
+<div class="action-card">
+  <div style="display:flex; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+    <select id="note-session-type" style="flex:1; min-width:140px;">
+      <option value="in-person">In-Person</option>
+      <option value="video">Video Call</option>
+      <option value="phone">Phone</option>
+    </select>
+    <input type="text" id="note-mood-obs" placeholder="Mood observation (e.g. calm)" style="flex:1; min-width:140px;">
+  </div>
+  <textarea id="note-content" rows="3" placeholder="Session notes..."></textarea>
+  <button id="save-note-btn" data-patient-id="{{ patient.id }}" class="btn-sm" style="margin-top:12px;">📝 Save Note</button>
+</div>
+
+{% if session_notes %}
+<div style="margin-top:16px;">
+  {% for note in session_notes %}
+  <div class="note-card">
+    <div class="note-meta">
+      <span>{{ note.created_at.strftime('%b %d, %Y · %H:%M') if note.created_at else '' }}</span>
+      <span class="note-type">{{ note.session_type or 'session' }}</span>
+      {% if note.mood_observation %}<span>Mood: {{ note.mood_observation }}</span>{% endif %}
+    </div>
+    <div style="color:var(--txt2); font-size:13.5px;">{{ note.content }}</div>
+  </div>
+  {% endfor %}
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  document.getElementById('save-note-btn').addEventListener('click', function() {
+    addNote(this.getAttribute('data-patient-id'));
+  });
+  document.getElementById('save-plan-btn').addEventListener('click', function() {
+    saveTreatmentPlan(this.getAttribute('data-patient-id'));
+  });
+});
+
+function addNote(pid) {
+  var content = document.getElementById('note-content').value;
+  var session_type = document.getElementById('note-session-type').value;
+  var mood_observation = document.getElementById('note-mood-obs').value;
+  if (!content.trim()) { alert('Please write a note.'); return; }
+  fetch('/therapist/add-note/' + pid, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({content, session_type, mood_observation, session_date: new Date().toISOString()})
+  }).then(r => r.json()).then(d => { if (d.note_id) { alert('Note saved!'); location.reload(); } else alert(d.error); });
+}
+
+function saveTreatmentPlan(pid) {
+  var goals = document.getElementById('tp-goals').value;
+  var weeks = document.getElementById('tp-weeks').value;
+  var notes = document.getElementById('tp-notes').value;
+  if (!goals.trim()) { alert('Please enter some goals.'); return; }
+  fetch('/therapist/treatment-plan/' + pid, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({goals: goals.split('\n').filter(g => g.trim()), duration_weeks: parseInt(weeks)||12, progress_notes: notes})
+  }).then(r => r.json()).then(d => { if (d.plan_id) { alert('Plan saved!'); location.reload(); } else alert(d.error); });
+}
+
+function assignExercise(pid) {
+  var exId = document.getElementById('ex-select').value;
+  var due = document.getElementById('ex-due').value;
+  fetch('/therapist/assign-exercise/' + pid, {
+    method: 'POST',
+    headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({patient_id: pid, exercise_id: parseInt(exId), due_date: due || null})
+  }).then(r => r.json()).then(d => { if (d.assigned_id) { alert('Exercise assigned!'); location.reload(); } else alert(d.error || 'Error'); });
+}
+</script>
+{% endblock %}

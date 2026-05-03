@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block content %}
+<style>
+.chat-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 76vh;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--r3);
+  overflow: hidden;
+  box-shadow: var(--sh);
+}
+.chat-header {
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--glass);
+}
+.chat-avatar {
+  width: 42px; height: 42px;
+  background: var(--grad);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  box-shadow: 0 4px 14px rgba(99,102,241,.3);
+  animation: pulse-glow 3s infinite;
+}
+.chat-status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--green); margin-top: 2px; }
+.chat-status::before { content:''; width:7px; height:7px; background:var(--green); border-radius:50%; display:inline-block; }
+
+.chat-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  background: rgba(0,0,0,.1);
+}
+
+.msg {
+  max-width: 70%;
+  padding: 13px 18px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.55;
+  animation: fadeUp .25s ease;
+}
+.msg.bot {
+  background: var(--glass-h);
+  border: 1px solid var(--border);
+  color: var(--txt);
+  border-radius: 4px 18px 18px 18px;
+  align-self: flex-start;
+}
+.msg.user {
+  background: var(--grad);
+  color: white;
+  border-radius: 18px 18px 4px 18px;
+  align-self: flex-end;
+  box-shadow: 0 4px 14px rgba(99,102,241,.3);
+}
+
+.chat-input-bar {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  background: var(--bg2);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+.chat-input-bar input {
+  flex: 1;
+  margin: 0;
+  border-radius: 99px;
+  padding: 12px 20px;
+}
+.send-btn {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  padding: 0;
+  background: var(--grad);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  font-size: 18px;
+  box-shadow: 0 4px 14px rgba(99,102,241,.3);
+}
+
+.quick-replies {
+  display: flex;
+  gap: 8px;
+  padding: 10px 20px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--border);
+  background: var(--glass);
+}
+.quick-reply {
+  padding: 6px 14px;
+  background: var(--glass-h);
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  font-size: 12px;
+  color: var(--txt2);
+  cursor: pointer;
+  transition: var(--tr);
+  box-shadow: none;
+}
+.quick-reply:hover { border-color: var(--p); color: var(--txt); background: rgba(99,102,241,.1); transform: none; box-shadow: none; filter: none; }
+</style>
+
+<h1>💬 AI Wellness Chat</h1>
+<p class="page-subtitle">Talk to your compassionate AI companion anytime, for free.</p>
+
+<div class="chat-wrap">
+  <!-- Header -->
+  <div class="chat-header">
+    <div class="chat-avatar">🤖</div>
+    <div>
+      <div style="font-weight:700; font-size:15px;">MindBot</div>
+      <div class="chat-status">Online · Ready to listen</div>
+    </div>
+  </div>
+
+  <!-- Quick replies -->
+  <div class="quick-replies">
+    <button class="quick-reply" onclick="sendQuick('I feel stressed today')">😤 I feel stressed</button>
+    <button class="quick-reply" onclick="sendQuick('I am feeling sad')">😢 Feeling sad</button>
+    <button class="quick-reply" onclick="sendQuick('I am feeling happy today!')">😊 Feeling happy</button>
+    <button class="quick-reply" onclick="sendQuick('I feel anxious and worried')">😰 Feeling anxious</button>
+  </div>
+
+  <!-- Messages -->
+  <div class="chat-messages" id="chatBox">
+    <div class="msg bot">👋 Hi! I'm MindBot, your mental wellness companion. How are you feeling today? I'm here to listen and support you. 💙</div>
+  </div>
+
+  <!-- Input -->
+  <div class="chat-input-bar">
+    <input type="text" id="userMsg" placeholder="Type how you feel..." onkeydown="if(event.key==='Enter') sendMsg()">
+    <button class="send-btn" onclick="sendMsg()">➤</button>
+  </div>
+</div>
+
+<script>
+function sendMsg() {
+  const input = document.getElementById('userMsg');
+  const msg = input.value.trim();
+  if (!msg) return;
+  appendMsg(msg, 'user');
+  input.value = '';
+
+  fetch('/chat', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({message: msg})
+  })
+  .then(r => r.json())
+  .then(data => {
+    setTimeout(() => appendMsg(data.reply, 'bot'), 300);
+  });
+}
+
+function sendQuick(text) {
+  document.getElementById('userMsg').value = text;
+  sendMsg();
+}
+
+function appendMsg(text, role) {
+  const box = document.getElementById('chatBox');
+  const div = document.createElement('div');
+  div.className = 'msg ' + role;
+  div.textContent = text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+</script>
+{% endblock %}
